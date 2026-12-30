@@ -276,6 +276,7 @@ export default function DeckPage() {
   const start = useRef({ x: 0, y: 0 });
   const history = useRef<{ card: Card; dir: Dir }[]>([]);
   const busy = useRef(false);
+  const askedAt = useRef(-1); // stack size at the last "load more": ask once per size, or an empty answer loops forever
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -325,7 +326,9 @@ export default function DeckPage() {
   }, []);
 
   useEffect(() => {
-    if (!loading && !loadingMore && !error && cards.length <= 3 && left > cards.length) {
+    if (cards.length > 3) askedAt.current = -1;
+    else if (!loading && !loadingMore && !error && left > cards.length && askedAt.current !== cards.length) {
+      askedAt.current = cards.length;
       loadMore();
     }
   }, [cards.length, left, loading, loadingMore, error, loadMore]);

@@ -33,43 +33,36 @@ export async function GET(req: NextRequest) {
     where: { userId, swipedAt: { gte: since } },
   });
 
-  const unswiped = { userId, status: "suggested", swipe: null };
-  const left = await db.application.count({ where: unswiped });
+  // Every unswiped match, names only, minus repeats of jobs the user already acted on under a different
+  // posting ID (sources re-issue listings). `remaining` counts these, never the hidden repeats: counting
+  // the repeats made the page ask for "more" forever.
+  const names = { title: true, company: true };
+  const [candidates, acted] = await Promise.all([
+    db.application.findMany({
+      where: { userId, status: "suggested", swipe: null },
+      select: { id: true, jobPosting: { select: names } },
+      orderBy: [{ matchScore: "desc" }, { createdAt: "desc" }],
+    }),
+    db.application.findMany({
+      where: { userId, status: { not: "suggested" } },
+      select: { jobPosting: { select: names } },
+    }),
+  ]);
+  const fresh = dropRepeats(
+    candidates.map((a: (typeof candidates)[number]) => ({ id: a.id, ...a.jobPosting })),
+    acted.map((a: (typeof acted)[number]) => a.jobPosting)
+  );
+  const left = fresh.length;
 
   const capLeft = DAILY_CAP > 0 ? Math.max(0, DAILY_CAP - swipedToday) : Infinity;
-  const take = Math.min(batch, capLeft);
-
-  if (take <= 0) {
-    return NextResponse.json({ cards: [], remaining: left, dailyLimit: DAILY_CAP, swipedToday });
-  }
-
-  // Over-fetch, then drop repeats of jobs the user already acted on under a
-  // different posting ID (sources re-issue listings).
-  const candidates = await db.application.findMany({
-    where: unswiped,
-    include: { jobPosting: true },
-    orderBy: [{ matchScore: "desc" }, { createdAt: "desc" }],
-    take: take * 3,
-  });
-
-  const acted = await db.application.findMany({
-    where: { userId, status: { not: "suggested" } },
-    select: { jobPosting: { select: { title: true, company: true } } },
-  });
-
-  type Keyed = { app: (typeof candidates)[number]; title: string; company: string };
-  const keyed: Keyed[] = candidates.map((app: (typeof candidates)[number]) => ({
-    app,
-    title: app.jobPosting.title,
-    company: app.jobPosting.company,
-  }));
-  const fresh = dropRepeats<Keyed>(
-    keyed,
-    acted.map((a: (typeof acted)[number]) => ({ title: a.jobPosting.title, company: a.jobPosting.company }))
-  ).slice(0, take);
+  const ids = fresh.slice(0, Math.min(batch, capLeft)).map((f) => f.id);
+  const apps = ids.length
+    ? await db.application.findMany({ where: { id: { in: ids }, userId }, include: { jobPosting: true } })
+    : [];
+  apps.sort((a: { id: string }, b: { id: string }) => ids.indexOf(a.id) - ids.indexOf(b.id));
 
   return NextResponse.json({
-    cards: fresh.map((k) => richCard(k.app)),
+    cards: apps.map((a: (typeof apps)[number]) => richCard(a)),
     remaining: left,
     dailyLimit: DAILY_CAP,
     swipedToday,

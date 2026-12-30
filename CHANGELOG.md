@@ -7,6 +7,11 @@ fails a pull request that doesn't bump it.
 Versioning: `MAJOR.MINOR.PATCH`. Patch for fixes and small tweaks, minor for new
 features or visible changes, major for breaking changes to data or behaviour.
 
+## [0.17.2] - 2026-12-30
+
+### Fixed
+- Swipe page: when the only jobs left were repeats of ones you already swiped, the page asked the server for more several times a second, without end. The count of jobs left no longer includes those hidden repeats, and the page asks only once.
+
 ## [0.17.1] - 2026-12-30
 
 ### Fixed
