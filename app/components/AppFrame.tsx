@@ -362,13 +362,12 @@ export default function AppFrame({ children }: { children: React.ReactNode }) {
     window.addEventListener("joby-searches", onSearches);
     window.addEventListener("joby-current", onCurrent);
     document.addEventListener("visibilitychange", onVisible);
-    const timer = setInterval(loadStats, 15000);
+    // No timer here: one forgotten tab kept the database awake day and night. Actions and coming back to the tab refresh it.
     return () => {
       window.removeEventListener("joby-refresh", onRefresh);
       window.removeEventListener("joby-searches", onSearches);
       window.removeEventListener("joby-current", onCurrent);
       document.removeEventListener("visibilitychange", onVisible);
-      clearInterval(timer);
     };
   }, [loadStats]);
 

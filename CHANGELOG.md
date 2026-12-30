@@ -7,6 +7,11 @@ fails a pull request that doesn't bump it.
 Versioning: `MAJOR.MINOR.PATCH`. Patch for fixes and small tweaks, minor for new
 features or visible changes, major for breaking changes to data or behaviour.
 
+## [0.17.1] - 2026-12-30
+
+### Fixed
+- An open MyJoby tab no longer asks the database for numbers around the clock. They update after every action and when you come back to the tab, so the database can sleep and stay inside its free allowance.
+
 ## [0.17.0] - 2026-12-23
 
 ### Changed
