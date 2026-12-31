@@ -16,7 +16,13 @@ export async function POST() {
   const userId = (session.user as { id: string }).id;
 
   const last = await db.application.findFirst({
-    where: { userId, swipe: { not: null }, status: { in: ["queued", "rejected"] } },
+    where: {
+      userId,
+      OR: [
+        { swipe: "left", status: "rejected" },
+        { swipe: { in: ["right", "up"] }, status: "queued" },
+      ],
+    },
     orderBy: { swipedAt: "desc" },
   });
   if (!last) {

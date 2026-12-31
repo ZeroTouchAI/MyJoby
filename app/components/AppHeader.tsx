@@ -14,11 +14,11 @@ interface AppHeaderProps {
 
 const NAV: { href: string; label: string; match: string[] }[] = [
   { href: "/dashboard", label: "Dashboard", match: ["/dashboard", "/deck"] },
-  { href: "/list", label: "List view", match: ["/list"] },
   { href: "/profile", label: "Add/Edit Resume", match: ["/profile"] },
   { href: "/interested", label: "Interested", match: ["/interested", "/queue"] },
   { href: "/passed", label: "Passed", match: ["/passed"] },
   { href: "/applied", label: "Applied", match: ["/applied"] },
+  { href: "/list", label: "Found", match: ["/list"] },
   { href: "/answers", label: "Saved Answers", match: ["/answers"] },
   { href: "/jobs", label: "Add/Edit Jobs", match: ["/jobs"] },
 ];

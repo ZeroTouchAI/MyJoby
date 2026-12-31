@@ -1,53 +1,17 @@
 "use client";
 import ClearAllButton from "../components/ClearAllButton";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { refreshFrame } from "../components/AppFrame";
 import { JobLogo, LocationLine } from "../components/jobui";
-import { usePaged } from "../components/Pager";
-
-interface Item {
-  id: string;
-  matchScore: number;
-  title: string;
-  company: string;
-  location: string | null;
-  remote: boolean;
-  sourceLabel: string;
-  applyUrl: string | null;
-  salaryText: string | null;
-  logoUrl: string | null;
-  workMode: string | null;
-}
+import { JobDesc, PostedLines } from "../components/JobInfo";
+import { useJobList } from "../components/useJobList";
 
 export default function PassedPage() {
-  const [items, setItems] = useState<Item[]>([]);
-  const [loading, setLoading] = useState(true);
-  const { pageItems, pager } = usePaged(items, 8);
+  const list = useJobList("passed", 8);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    setError(null);
-    try {
-      const res = await fetch("/api/queue?view=passed");
-      if (res.status === 401) {
-        window.location.href = "/login";
-        return;
-      }
-      if (!res.ok) throw new Error(String(res.status));
-      setItems((await res.json()).items || []);
-    } catch {
-      setError("Couldn't load your passed jobs.");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
 
   async function move(id: string, status: string) {
     setBusyId(id);
@@ -59,7 +23,7 @@ export default function PassedPage() {
         body: JSON.stringify({ status }),
       });
       if (!res.ok) throw new Error(String(res.status));
-      await load();
+      await list.reload();
       refreshFrame();
     } catch {
       setError("Couldn't move that job. Try again.");
@@ -75,13 +39,15 @@ export default function PassedPage() {
           <h1>Passed Jobs</h1>
           <p>Jobs you passed on. Changed your mind? Move one back to Interested.</p>
         </div>
-        <ClearAllButton view="passed" count={items.length} what={`${items.length} passed jobs`} onDone={load} />
+        <ClearAllButton view="passed" count={list.all} what="passed jobs" onDone={list.reload} />
       </div>
 
-      {error && <div className="jb-error">{error}</div>}
-      {loading && <div className="jb-empty-row">Loading…</div>}
+      {list.bar}
+      {(error || list.error) && <div className="jb-error">{error || list.error}</div>}
+      {list.noMatches && <div className="jb-empty-row">No jobs fit that search.</div>}
+      {list.loading && <div className="jb-empty-row">Loading…</div>}
 
-      {!loading && items.length === 0 && (
+      {list.empty && (
         <div className="jb-empty-row">
           You haven&apos;t passed on anything yet.{" "}
           <Link href="/dashboard" className="jb-link">
@@ -91,7 +57,7 @@ export default function PassedPage() {
       )}
 
       <div className="jb-rows">
-        {pageItems.map((item) => (
+        {list.items.map((item) => (
           <div className="jb-row jb-row-passed" key={item.id}>
             <JobLogo company={item.company} logoUrl={item.logoUrl} />
             <div className="jb-row-main">
@@ -101,6 +67,8 @@ export default function PassedPage() {
             <div className="jb-row-info">
               <LocationLine location={item.location} mode={item.workMode ?? (item.remote ? "remote" : null)} />
               <span className="jb-row-pay">{item.salaryText || <span className="jb-muted">Pay not listed</span>}</span>
+              <PostedLines card={item} />
+              <JobDesc text={item.summary} />
             </div>
             <div className="jb-row-actions">
               {item.applyUrl && (
@@ -115,18 +83,11 @@ export default function PassedPage() {
               >
                 Move to Interested
               </button>
-              <button
-                className="jb-btn jb-btn-outline jb-btn-danger jb-btn-sm"
-                disabled={busyId === item.id}
-                onClick={() => move(item.id, "removed")}
-              >
-                Remove
-              </button>
             </div>
           </div>
         ))}
       </div>
-      {pager}
+      {list.pager}
     </div>
   );
 }

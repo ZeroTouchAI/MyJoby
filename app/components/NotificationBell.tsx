@@ -13,7 +13,7 @@ interface Note {
 }
 
 const SEEN = "joby-seen-notes";
-/** Reminders the user clicked: gone for good on this device. */
+/** Reminders the user clicked or cleared: gone for good on this device. */
 const DONE = "joby-done-notes";
 
 /** Bell beside the Dark button: pulses while there are reminders you haven't opened. */
@@ -54,8 +54,8 @@ export default function NotificationBell() {
   const shown = items.filter((i) => !done.includes(i.key));
   const unread = shown.filter((i) => !seen.includes(i.key)).length;
 
-  function dismiss(key: string) {
-    const next = [...done, key].slice(-500);
+  function dismiss(...keys: string[]) {
+    const next = [...done, ...keys].slice(-500);
     setDone(next);
     setOpen(false);
     try {
@@ -91,7 +91,14 @@ export default function NotificationBell() {
       </button>
       {open && (
         <div className="jb-bell-menu" role="dialog" aria-label="Reminders">
-          <div className="jb-bell-head">Reminders</div>
+          <div className="jb-bell-head">
+            Reminders
+            {shown.length > 0 && (
+              <button className="jb-btn jb-btn-outline jb-btn-sm" onClick={() => dismiss(...shown.map((n) => n.key))}>
+                Clear all
+              </button>
+            )}
+          </div>
           {shown.length === 0 && <div className="jb-bell-empty">You&apos;re all caught up.</div>}
           {shown.map((n) => (
             <Link key={n.key} href={n.href} className={`jb-bell-item tone-${n.tone}`} onClick={() => dismiss(n.key)}>

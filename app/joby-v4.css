@@ -52,3 +52,38 @@
 .jb-btn-blue:hover { background: #1d4ed8; }
 .jb-btn-red { background: #dc2626; color: #fff; box-shadow: 0 6px 16px rgba(220, 38, 38, 0.28); }
 .jb-btn-red:hover { background: #b91c1c; }
+
+/* ---------- v0.18: search and sort bar, descriptions, bold dates and pay, confirm pop-up ---------- */
+.jb-posted b { color: var(--jb-ink); font-size: 13.5px; font-weight: 800; }
+.jb-row-pay, .jb-job-pay { font-weight: 800; }
+.jb-row-pay .jb-muted { font-weight: 600; }
+.jb-desc {
+  flex-basis: 100%; margin: 6px 0 0; font-size: 13.5px; line-height: 1.5; color: var(--jb-ink-2); overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.jb-select {
+  flex: 0 1 220px; min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1.5px solid var(--jb-line);
+  background: var(--jb-surface); color: var(--jb-ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.jb-select:focus-visible { outline: 0; border-color: var(--jb-purple-2); box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.2); }
+.jb-select option { background: var(--jb-surface); color: var(--jb-ink); }
+/* Browsers that can style the open menu show it in MyJoby's look; the rest keep their own. */
+@supports (appearance: base-select) {
+  .jb-select, .jb-select::picker(select) { appearance: base-select; }
+  .jb-select { display: inline-flex; align-items: center; justify-content: space-between; }
+  .jb-select::picker(select) {
+    margin-top: 6px; padding: 6px; border: 1px solid var(--jb-line); border-radius: 14px;
+    background: var(--jb-surface); box-shadow: 0 16px 40px rgba(23, 20, 58, 0.25);
+  }
+  .jb-select option { padding: 9px 12px; border-radius: 9px; }
+  .jb-select option:hover, .jb-select option:focus-visible { background: var(--jb-track); outline: 0; }
+  .jb-select option:checked { color: var(--jb-purple); font-weight: 800; }
+}
+.jb-confirm { margin: auto; border: 0; max-width: 440px; width: calc(100% - 32px); color: var(--jb-ink); box-shadow: 0 24px 60px rgba(11, 10, 40, 0.35); }
+.jb-confirm::backdrop { background: rgba(11, 20, 16, 0.5); }
+.jb-confirm h2 { margin: 0 0 8px; font-size: 20px; font-weight: 800; }
+.jb-confirm p { margin: 0 0 18px; font-size: 14.5px; line-height: 1.5; color: var(--jb-muted); }
+.jb-confirm .jb-field { margin-bottom: 18px; }
+.jb-confirm-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.jb-bell-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.jb-page-head .jb-btn { flex-shrink: 0; white-space: nowrap; }

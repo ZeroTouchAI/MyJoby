@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { signOut, useSession } from "next-auth/react";
 import { refreshFrame } from "../components/AppFrame";
+import ConfirmDialog from "../components/ConfirmDialog";
 
 export default function AccountPage() {
   const { data: session } = useSession();
@@ -25,6 +26,7 @@ export default function AccountPage() {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     fetch("/api/account")
@@ -93,10 +95,9 @@ export default function AccountPage() {
   }
 
   async function deleteAccount() {
-    if (window.prompt("This deletes your account, resume, searches, answers and jobs for good. Type DELETE to confirm.")?.trim().toUpperCase() !== "DELETE") return;
     const res = await fetch("/api/account", { method: "DELETE" }).catch(() => null);
-    if (res?.ok) signOut({ callbackUrl: "/" });
-    else setError("Couldn't delete your account. Please try again.");
+    if (!res?.ok) throw new Error("Couldn't delete your account. Please try again.");
+    await signOut({ callbackUrl: "/" });
   }
 
   return (
@@ -214,9 +215,19 @@ export default function AccountPage() {
       <div className="jb-panel">
         <h2 className="jb-panel-title">Delete my account</h2>
         <p className="jb-panel-sub">Removes your account and everything stored with it, right away. This can&apos;t be undone.</p>
-        <button className="jb-btn jb-btn-outline jb-btn-danger" onClick={deleteAccount}>
+        <button className="jb-btn jb-btn-outline jb-btn-danger" onClick={() => setDeleting(true)}>
           Delete my account
         </button>
+        {deleting && (
+          <ConfirmDialog
+            title="Delete your account?"
+            text="This deletes your account, resume, searches, answers and jobs for good. It can't be undone."
+            action="Delete my account"
+            typed="DELETE"
+            onConfirm={deleteAccount}
+            onClose={() => setDeleting(false)}
+          />
+        )}
       </div>
     </div>
   );

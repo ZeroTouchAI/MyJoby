@@ -1,30 +1,16 @@
 "use client";
 import ClearAllButton from "../components/ClearAllButton";
 
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { refreshFrame } from "../components/AppFrame";
 import { JobLogo, LocationLine } from "../components/jobui";
 import { BriefcaseI } from "../components/jbicons";
 import { Dots } from "../components/materials";
-import { usePaged } from "../components/Pager";
-
-interface Item {
-  id: string;
-  status: string;
-  matchScore: number;
-  title: string;
-  company: string;
-  location: string | null;
-  remote: boolean;
-  sourceLabel: string;
-  applyUrl: string | null;
-  appliedAt: string | null;
-  salaryText: string | null;
-  logoUrl: string | null;
-  workMode: string | null;
-}
+import { JobDesc, PostedLines } from "../components/JobInfo";
+import { useJobList } from "../components/useJobList";
+import type { JobItem as Item } from "../components/useJobList";
 
 interface Prep {
   questions: { question: string; why: string; answer_tips: string }[];
@@ -49,8 +35,9 @@ const STATUS_LABELS: Record<string, string> = {
   applied: "Applied",
   interview: "Interview",
   offer: "Offer",
-  no_reply: "No reply",
 };
+
+const TAB_NAMES: Record<string, string> = { applied: "waiting", interview: "interview", offer: "offer" };
 
 function shortDate(iso: string | null): string {
   if (!iso) return "";
@@ -58,8 +45,6 @@ function shortDate(iso: string | null): string {
 }
 
 function AppliedPageInner() {
-  const [items, setItems] = useState<Item[]>([]);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
@@ -103,33 +88,9 @@ function AppliedPageInner() {
 
   // ?status=interview (from the stats bar) shows only that stage.
   const params = useSearchParams();
-  const [only, setOnly] = useState<string | null>(null);
-  useEffect(() => setOnly(params.get("status")), [params]);
-  const shown = only
-    ? items.filter((i) => i.status === only || (only === "interview" && i.status === "offer"))
-    : items;
-  const { pageItems, pager } = usePaged(shown, 4);
-
-  const load = useCallback(async () => {
-    setError(null);
-    try {
-      const res = await fetch("/api/queue?view=applied");
-      if (res.status === 401) {
-        window.location.href = "/login";
-        return;
-      }
-      if (!res.ok) throw new Error(String(res.status));
-      setItems((await res.json()).items || []);
-    } catch {
-      setError("Couldn't load your applied jobs.");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
+  const status = params.get("status");
+  const only = status && status in TAB_NAMES ? status : null;
+  const list = useJobList("applied", 4, only);
 
   async function setStatus(id: string, status: string) {
     setBusyId(id);
@@ -141,7 +102,7 @@ function AppliedPageInner() {
         body: JSON.stringify({ status }),
       });
       if (!res.ok) throw new Error(String(res.status));
-      await load();
+      await list.reload();
       refreshFrame();
     } catch {
       setError("Couldn't update that job. Try again.");
@@ -154,15 +115,15 @@ function AppliedPageInner() {
     <div>
       <div className="jb-page-head" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
         <div>
-          <h1>Applied Jobs</h1>
+          <h1>{only === "interview" ? "Interviews" : "Applied Jobs"}</h1>
           <p>Jobs you&apos;ve applied for. Track where each one stands: applied, interview, or offer.</p>
         </div>
         <ClearAllButton
           view="applied"
           status={only}
-          count={shown.length}
-          what={`${shown.length} ${only === "interview" ? "interview" : only === "offer" ? "offer" : only === "applied" ? "waiting" : "applied"} jobs`}
-          onDone={load}
+          count={list.all}
+          what={`${only ? TAB_NAMES[only] : "applied"} jobs`}
+          onDone={list.reload}
         />
       </div>
 
@@ -177,7 +138,7 @@ function AppliedPageInner() {
             key={label}
             className={only === v ? "on" : ""}
             onClick={() => {
-              setOnly(v);
+              list.toFirstPage();
               window.history.replaceState(null, "", v ? `/applied?status=${v}` : "/applied");
             }}
           >
@@ -186,10 +147,12 @@ function AppliedPageInner() {
         ))}
       </div>
 
-      {error && <div className="jb-error">{error}</div>}
-      {loading && <div className="jb-empty-row">Loading…</div>}
+      {list.bar}
+      {(error || list.error) && <div className="jb-error">{error || list.error}</div>}
+      {list.noMatches && <div className="jb-empty-row">No jobs fit that search.</div>}
+      {list.loading && <div className="jb-empty-row">Loading…</div>}
 
-      {!loading && items.length === 0 && (
+      {list.empty && !only && (
         <div className="jb-empty-row">
           Nothing applied yet. Mark a job as applied from{" "}
           <Link href="/interested" className="jb-link">
@@ -199,8 +162,8 @@ function AppliedPageInner() {
         </div>
       )}
 
-      {!loading && items.length > 0 && shown.length === 0 && <div className="jb-empty-row">Nothing here yet.</div>}
-      {pageItems.map((item) => (
+      {list.empty && only && <div className="jb-empty-row">Nothing here yet.</div>}
+      {list.items.map((item) => (
         <article className="jb-job jb-job-applied" key={item.id}>
           <div className="jb-job-top">
             <JobLogo company={item.company} logoUrl={item.logoUrl} size={50} />
@@ -214,6 +177,8 @@ function AppliedPageInner() {
                   {item.salaryText || "Pay not listed"}
                 </span>
               </div>
+              <PostedLines card={item} />
+              <JobDesc text={item.summary} />
             </div>
             <span className={`jb-applied-pill jb-applied-${item.status}`}>
               {STATUS_LABELS[item.status] || item.status}
@@ -236,7 +201,7 @@ function AppliedPageInner() {
               [
                 ["interview", "Got an interview", "jb-btn-primary"],
                 ["offer", "Got an offer", "jb-btn-green"],
-                ["removed", "Remove", "jb-btn-outline jb-btn-danger"],
+                ["rejected", "Pass", "jb-btn-outline jb-btn-danger"],
               ] as const
             ).map(([st, label, cls]) => (
               <button
@@ -256,7 +221,7 @@ function AppliedPageInner() {
           </div>
         </article>
       ))}
-      {pager}
+      {list.pager}
       {prepFor && (prep || prepError) && (
         <div className="modal-overlay" onClick={closePrep}>
           <div className="modal-card jb-prep" onClick={(e) => e.stopPropagation()}>

@@ -16,6 +16,8 @@ import { extractListedApplyEmail } from "./sources/extractListedEmail";
 import { scoreMatch } from "./engine/matchEngine";
 import { postingAllowed } from "./areas";
 import { pruneUser } from "./prune";
+import { PASSED } from "./deck";
+import { foundJobs } from "./found";
 import type { MatchResult } from "./engine/matchEngine";
 import type { RawPosting } from "./sources/arbeitnow";
 import type { JobPostingAnalysis, Profile } from "./profileSchema";
@@ -324,7 +326,7 @@ export async function runJobSync(onlyUserId?: string): Promise<JobSyncResult> {
     // jobIdentityKey() above for why. A reject should stick even if the
     // source reissues the same listing under a new sourceId later.
     const rejectedApps = await db.application.findMany({
-      where: { userId: user.id, status: "rejected" },
+      where: { userId: user.id, status: { in: PASSED } },
       select: { jobPosting: { select: { title: true, company: true } } },
     });
     const rejectedKeys = new Set(
@@ -389,7 +391,9 @@ export async function runJobSync(onlyUserId?: string): Promise<JobSyncResult> {
       });
     });
 
-    const newForUser = qualifying.filter((q) => !existingIds.has(q.id)).length;
+    // Count only what the user will really see: a re-issued copy of a job they already handled stays hidden.
+    const newIds = new Set(qualifying.filter((q) => !existingIds.has(q.id)).map((q) => q.id));
+    const newForUser = (await foundJobs(user.id)).filter((f) => newIds.has(f.jobPostingId)).length;
     suggestionsCreated += qualifying.length;
 
     await db.user.update({

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "../../../lib/auth";
 import { db } from "../../../lib/db";
-import { dropRepeats } from "../../../lib/deck";
+import { foundJobs } from "../../../lib/found";
 import { richCard } from "../../../lib/cardInfo";
 
 const WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -33,25 +33,8 @@ export async function GET(req: NextRequest) {
     where: { userId, swipedAt: { gte: since } },
   });
 
-  // Every unswiped match, names only, minus repeats of jobs the user already acted on under a different
-  // posting ID (sources re-issue listings). `remaining` counts these, never the hidden repeats: counting
-  // the repeats made the page ask for "more" forever.
-  const names = { title: true, company: true };
-  const [candidates, acted] = await Promise.all([
-    db.application.findMany({
-      where: { userId, status: "suggested", swipe: null },
-      select: { id: true, jobPosting: { select: names } },
-      orderBy: [{ matchScore: "desc" }, { createdAt: "desc" }],
-    }),
-    db.application.findMany({
-      where: { userId, status: { not: "suggested" } },
-      select: { jobPosting: { select: names } },
-    }),
-  ]);
-  const fresh = dropRepeats(
-    candidates.map((a: (typeof candidates)[number]) => ({ id: a.id, ...a.jobPosting })),
-    acted.map((a: (typeof acted)[number]) => a.jobPosting)
-  );
+  // `remaining` counts these, never the hidden repeats: counting the repeats made the page ask for "more" forever.
+  const fresh = await foundJobs(userId);
   const left = fresh.length;
 
   const capLeft = DAILY_CAP > 0 ? Math.max(0, DAILY_CAP - swipedToday) : Infinity;
