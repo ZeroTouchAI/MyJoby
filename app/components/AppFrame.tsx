@@ -9,6 +9,7 @@ import { MakersFooter } from "./MoreFromMakers";
 import GuideModal from "./GuideModal";
 import DownloadModal from "./DownloadModal";
 import FoundModal from "./FoundModal";
+import ConfirmDialog from "./ConfirmDialog";
 import ApifyCredits from "./ApifyCredits";
 import NotificationBell from "./NotificationBell";
 import { Dots, useMaterials } from "./materials";
@@ -32,7 +33,6 @@ import {
   SparkleI,
   SunI,
   TagI,
-  TrashI,
 } from "./jbicons";
 
 const VERSION = process.env.NEXT_PUBLIC_APP_VERSION || "dev";
@@ -59,7 +59,6 @@ interface Stats {
   passed: number;
   applied: number;
   interview: number;
-  removed?: number;
   daily?: { date: string; found: number }[];
   appliedThisWeek?: number;
   streak?: number;
@@ -74,20 +73,20 @@ interface Current {
 
 const NAV = [
   { href: "/dashboard", label: "Dashboard", match: ["/dashboard", "/deck"], Icon: HomeI },
-  { href: "/list", label: "List view", match: ["/list"], Icon: ListI },
   { href: "/interested", label: "Interested", match: ["/interested", "/queue"], Icon: HeartI },
   { href: "/passed", label: "Passed", match: ["/passed"], Icon: BanI },
   { href: "/applied", label: "Applied", match: ["/applied"], Icon: CheckI },
+  { href: "/list", label: "Found", match: ["/list"], Icon: ListI },
   { href: "/answers", label: "Saved Answers", match: ["/answers"], Icon: PencilI },
   { href: "/jobs", label: "Add/Edit Jobs", match: ["/jobs"], Icon: BriefcaseI },
 ];
 
 const TABS = [
   { href: "/dashboard", label: "Swipe", Icon: HomeI },
-  { href: "/list", label: "List", Icon: ListI },
   { href: "/interested", label: "Interested", Icon: HeartI },
   { href: "/passed", label: "Passed", Icon: BanI },
   { href: "/applied", label: "Applied", Icon: CheckI },
+  { href: "/list", label: "Found", Icon: ListI },
 ];
 
 /** Pages call this after a swipe or status change so the sidebars update now. */
@@ -117,15 +116,14 @@ function CountUp({ value }: { value: number | undefined }) {
 }
 
 function PipelineStrip({ stats }: { stats: Stats | null }) {
-  const found = stats?.found ?? 0;
   const steps = [
-    { label: "Found", n: stats?.found, href: "/list" },
     { label: "Interested", n: stats?.interested, href: "/interested" },
     { label: "Passed", n: stats?.passed, href: "/passed" },
     { label: "Applied", n: stats?.applied, href: "/applied" },
     { label: "Interview", n: stats?.interview, href: "/applied?status=interview" },
-    { label: "Removed", n: stats?.removed, href: "/removed" },
+    { label: "Found", n: stats?.found, href: "/list" },
   ];
+  const most = Math.max(1, ...steps.map((st) => st.n ?? 0));
   const daily = stats?.daily || [];
   const peak = Math.max(1, ...daily.map((d) => d.found));
   const dayName = (iso: string) =>
@@ -139,7 +137,7 @@ function PipelineStrip({ stats }: { stats: Stats | null }) {
               <CountUp value={st.n} />
             </b>
             <span>{st.label}</span>
-            <i style={{ "--w": `${found > 0 && st.n ? Math.max(6, Math.round((st.n / found) * 100)) : 0}%` } as React.CSSProperties} />
+            <i style={{ "--w": `${st.n ? Math.max(6, Math.round((st.n / most) * 100)) : 0}%` } as React.CSSProperties} />
           </Link>
         ))}
       </div>
@@ -277,6 +275,7 @@ export default function AppFrame({ children }: { children: React.ReactNode }) {
   const [keysMissing, setKeysMissing] = useState(false);
   const [guide, setGuide] = useState(false);
   const [download, setDownload] = useState(false);
+  const [deleting, setDeleting] = useState<SearchCriteria | null>(null);
 
   // Nudge once per visit when Groq isn't connected yet.
   useEffect(() => {
@@ -325,15 +324,11 @@ export default function AppFrame({ children }: { children: React.ReactNode }) {
       .catch(() => {});
   }, []);
 
-  async function deleteSearch(id: string, niche: string) {
-    if (!window.confirm(`Delete the "${niche}" search?`)) return;
-    setCriteria((prev) => prev.filter((c) => c.id !== id));
-    try {
-      await fetch(`/api/user/search-settings/${id}`, { method: "DELETE" });
-    } finally {
-      // Re-reads the list here and on the Add/Edit Jobs page (clears the form if it was open on this one).
-      window.dispatchEvent(new Event("joby-searches"));
-    }
+  async function deleteSearch(id: string) {
+    const res = await fetch(`/api/user/search-settings/${id}`, { method: "DELETE" }).catch(() => null);
+    if (!res?.ok) throw new Error("Couldn't delete that search. Try again.");
+    // Re-reads the list here and on the Add/Edit Jobs page (clears the form if it was open on this one).
+    window.dispatchEvent(new Event("joby-searches"));
   }
 
   useEffect(() => {
@@ -380,12 +375,11 @@ export default function AppFrame({ children }: { children: React.ReactNode }) {
   const certCount = (profile?.certifications || []).length;
 
   const overview = [
-    { label: "Jobs found", value: stats?.found, href: "/list", Icon: BriefcaseI, tone: "blue" },
     { label: "Interested", value: stats?.interested, href: "/interested", Icon: HeartFillI, tone: "green" },
     { label: "Passed", value: stats?.passed, href: "/passed", Icon: BanI, tone: "red" },
     { label: "Applied", value: stats?.applied, href: "/applied", Icon: CheckI, tone: "ok" },
-    { label: "Interview", value: stats?.interview, href: "/applied", Icon: SparkleI, tone: "amber" },
-    { label: "Removed", value: stats?.removed, href: "/removed", Icon: TrashI, tone: "red" },
+    { label: "Interview", value: stats?.interview, href: "/applied?status=interview", Icon: SparkleI, tone: "amber" },
+    { label: "Found", value: stats?.found, href: "/list", Icon: BriefcaseI, tone: "blue" },
   ];
 
   return (
@@ -445,7 +439,7 @@ export default function AppFrame({ children }: { children: React.ReactNode }) {
                 className="jb-search-del"
                 aria-label={`Delete the ${c.niche} search`}
                 title="Delete this search"
-                onClick={() => deleteSearch(c.id, c.niche)}
+                onClick={() => setDeleting(c)}
               >
                 <svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true">
                   <path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
@@ -634,6 +628,15 @@ export default function AppFrame({ children }: { children: React.ReactNode }) {
       </nav>
 
       {materials.modal}
+      {deleting && (
+        <ConfirmDialog
+          title={`Delete the "${deleting.niche}" search?`}
+          text="MyJoby stops looking for these jobs."
+          action="Delete search"
+          onConfirm={() => deleteSearch(deleting.id)}
+          onClose={() => setDeleting(null)}
+        />
+      )}
       {download && <DownloadModal onClose={() => setDownload(false)} />}
       {guide && <GuideModal needsKeys={keysMissing} onClose={() => setGuide(false)} />}
     </div>

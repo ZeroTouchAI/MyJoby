@@ -18,7 +18,7 @@ export default function PrivacyPage() {
         <li>The text of the resume you upload, and the roles, skills and certifications MyJoby reads from it.</li>
         <li>Your saved searches: job titles, country, areas, extra keywords, companies and feeds.</li>
         <li>Answers to common application questions that you choose to save, such as expected salary or work authorization. You can clear any answer at any time.</li>
-        <li>Jobs MyJoby finds for you, and what you do with them: interested, passed, applied, interview, offer or removed.</li>
+        <li>Jobs MyJoby finds for you, and what you do with them: interested, applied, interview, offer or passed.</li>
         <li>Resumes, cover letters and interview prep are made when you ask for them and sent to your browser. MyJoby keeps a check of what each document was based on.</li>
         <li>For a short time, a scrambled form of your email and internet address, to slow down password guessing.</li>
       </ul>

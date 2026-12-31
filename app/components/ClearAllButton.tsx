@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import { refreshFrame } from "./AppFrame";
+import ConfirmDialog from "./ConfirmDialog";
 
 /**
- * "Clear all" for one section (Browse, Interested, Passed, Applied and its
- * filters, Removed). Cleared jobs are hidden everywhere and never come back
- * in the job search.
+ * "Clear all" for one section (Found, Interested, Applied and its filters,
+ * Passed). Cleared jobs are hidden everywhere and never come back in the job
+ * search. `count` is every job in the section, not just the ones a search shows.
  */
 export default function ClearAllButton({
   view,
@@ -21,29 +22,33 @@ export default function ClearAllButton({
   what: string;
   onDone: () => void;
 }) {
-  const [busy, setBusy] = useState(false);
-  if (count === 0) return null;
+  const [asking, setAsking] = useState(false);
 
   async function clear() {
-    if (!window.confirm(`Clear all ${what}? This can't be undone.`)) return;
-    setBusy(true);
-    try {
-      const params = new URLSearchParams({ view });
-      if (status) params.set("status", status);
-      const res = await fetch(`/api/queue?${params}`, { method: "DELETE" });
-      if (!res.ok) throw new Error(String(res.status));
-      onDone();
-      refreshFrame();
-    } catch {
-      window.alert("Couldn't clear the list. Try again.");
-    } finally {
-      setBusy(false);
-    }
+    const params = new URLSearchParams({ view });
+    if (status) params.set("status", status);
+    const res = await fetch(`/api/queue?${params}`, { method: "DELETE" }).catch(() => null);
+    if (!res?.ok) throw new Error("Couldn't clear the list. Try again.");
+    onDone();
+    refreshFrame();
   }
 
   return (
-    <button className="jb-btn jb-btn-outline jb-btn-danger" disabled={busy} onClick={clear}>
-      {busy ? "Clearing…" : "Clear all"}
-    </button>
+    <>
+      {count > 0 && (
+        <button className="jb-btn jb-btn-outline jb-btn-danger" onClick={() => setAsking(true)}>
+          Clear all
+        </button>
+      )}
+      {asking && (
+        <ConfirmDialog
+          title={`Clear all ${what}?`}
+          text={`This clears ${count === 1 ? "the 1 job" : `all ${count} jobs`} here, including any your search is hiding. It can't be undone.`}
+          action="Clear all"
+          onConfirm={clear}
+          onClose={() => setAsking(false)}
+        />
+      )}
+    </>
   );
 }

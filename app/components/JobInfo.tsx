@@ -40,18 +40,27 @@ function ago(iso: string): string {
   return `${Math.round(days / 30)} months ago`;
 }
 
-/** Posted date from the employer (when known) and the date MyJoby added it. */
+/** Posted date from the employer, in bold, and the date MyJoby found the job (bold when there is no posted date). */
 export function PostedLines({ card, savedAt }: { card: Pick<InfoCard, "postedAt" | "postedExact" | "addedAt">; savedAt?: string }) {
   const exact = card.postedExact !== false;
   return (
     <div className="jb-posted">
-      <span>
-        {exact ? `Posted ${fmtDate(card.postedAt)} (${ago(card.postedAt)})` : "Posted date not listed"}
-      </span>
-      {card.addedAt && <span>Added to MyJoby {fmtDate(card.addedAt)}</span>}
+      {exact ? (
+        <b>
+          Posted {fmtDate(card.postedAt)} ({ago(card.postedAt)})
+        </b>
+      ) : (
+        <span>Posted date not listed</span>
+      )}
+      {card.addedAt && (exact ? <span>Found by MyJoby {fmtDate(card.addedAt)}</span> : <b>Found by MyJoby {fmtDate(card.addedAt)}</b>)}
       {savedAt && <span>You saved it {fmtDate(savedAt)} ({ago(savedAt)})</span>}
     </div>
   );
+}
+
+/** A few lines of the job description. */
+export function JobDesc({ text }: { text: string }) {
+  return text ? <p className="jb-desc">{text}</p> : null;
 }
 
 export function InfoButton({ onClick }: { onClick: () => void }) {

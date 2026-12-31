@@ -1,92 +1,42 @@
 "use client";
 import ClearAllButton from "../components/ClearAllButton";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { refreshFrame } from "../components/AppFrame";
 import { JobLogo, LocationLine } from "../components/jobui";
 import { Dots, openApplication, useMaterials } from "../components/materials";
 import AnswersModal from "../components/AnswersModal";
 import { BriefcaseI } from "../components/jbicons";
-import { PostedLines } from "../components/JobInfo";
+import { JobDesc, PostedLines } from "../components/JobInfo";
 import { courseLink } from "../../lib/affiliates";
-import { usePaged } from "../components/Pager";
+import { useJobList } from "../components/useJobList";
+import type { JobItem } from "../components/useJobList";
 import { gmailDraft } from "../../lib/gmailDraft";
-
-interface Item {
-  id: string;
-  status: string;
-  topPick: boolean;
-  matchScore: number;
-  title: string;
-  company: string;
-  location: string | null;
-  remote: boolean;
-  sourceLabel: string;
-  applyModeLabel: string;
-  applyUrl: string | null;
-  applyEmail: string | null;
-  appliedAt: string | null;
-  salaryText: string | null;
-  logoUrl: string | null;
-  workMode: string | null;
-  postedAt: string;
-  postedExact?: boolean;
-  addedAt?: string;
-  savedAt: string;
-  keywordsMissing: string[];
-}
 
 const daysSince = (iso: string) => Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
 
 export default function InterestedPage() {
-  const [items, setItems] = useState<Item[]>([]);
-  const [loading, setLoading] = useState(true);
-  const { pageItems, pager, showIndex } = usePaged(items, 4);
+  const list = useJobList("interested", 4);
+  const { items, stale } = list;
+  const focused = useRef(false);
   const [focusId, setFocusId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [answersFor, setAnswersFor] = useState<Item | null>(null);
-
-  const load = useCallback(async () => {
-    setError(null);
-    try {
-      const a = await fetch("/api/queue?view=interested");
-      if (a.status === 401) {
-        window.location.href = "/login";
-        return;
-      }
-      if (!a.ok) throw new Error("load failed");
-      setItems((await a.json()).items || []);
-    } catch {
-      setError("Couldn't load your jobs.");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
+  const [answersFor, setAnswersFor] = useState<JobItem | null>(null);
 
   // ?job=<id> (from a "Did you apply" reminder): open the page that job is on, scroll to it, and light it up.
   useEffect(() => {
     const id = new URLSearchParams(window.location.search).get("job");
-    const index = id ? items.findIndex((i) => i.id === id) : -1;
-    if (index < 0) return;
-    showIndex(index);
+    if (!id || focused.current || !items.some((i) => i.id === id)) return;
+    focused.current = true;
     setFocusId(id);
-    const t = setTimeout(() => document.getElementById(`job-${id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 80);
-    const off = setTimeout(() => setFocusId(null), 4000);
-    return () => {
-      clearTimeout(t);
-      clearTimeout(off);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    setTimeout(() => document.getElementById(`job-${id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 80);
+    setTimeout(() => setFocusId(null), 4000);
   }, [items]);
 
-  const materials = useMaterials((id) => {
-    setItems((prev) => prev.map((i) => (i.id === id ? { ...i, status: "drafted" } : i)));
+  const materials = useMaterials(() => {
+    list.reload();
   });
 
   async function setStatus(id: string, status: string) {
@@ -99,7 +49,7 @@ export default function InterestedPage() {
         body: JSON.stringify({ status }),
       });
       if (!res.ok) throw new Error(String(res.status));
-      await load();
+      await list.reload();
       refreshFrame();
     } catch {
       setError("Couldn't update that job. Try again.");
@@ -119,22 +69,21 @@ export default function InterestedPage() {
           submits for you.
         </p>
         </div>
-        <ClearAllButton view="interested" count={items.length} what={`${items.length} interested jobs`} onDone={load} />
+        <ClearAllButton view="interested" count={list.all} what="interested jobs" onDone={list.reload} />
       </div>
 
-      {(error || materials.error) && <div className="jb-error">{error || materials.error}</div>}
-      {(() => {
-        const stale = items.filter((i) => daysSince(i.savedAt) >= 3).length;
-        return stale > 0 ? (
-          <div className="jb-nudge">
-            <b>Don&apos;t forget to apply.</b> You saved {stale} job{stale === 1 ? "" : "s"} 3 or more days ago.
-            Postings often close within a few weeks.
-          </div>
-        ) : null;
-      })()}
-      {loading && <div className="jb-empty-row">Loading…</div>}
+      {(error || list.error || materials.error) && <div className="jb-error">{error || list.error || materials.error}</div>}
+      {stale > 0 && (
+        <div className="jb-nudge">
+          <b>Don&apos;t forget to apply.</b> You saved {stale} job{stale === 1 ? "" : "s"} 3 or more days ago.
+          Postings often close within a few weeks.
+        </div>
+      )}
+      {list.bar}
+      {list.noMatches && <div className="jb-empty-row">No jobs fit that search.</div>}
+      {list.loading && <div className="jb-empty-row">Loading…</div>}
 
-      {!loading && items.length === 0 && (
+      {list.empty && (
         <div className="jb-empty-row">
           No jobs waiting. Swipe right on a job to add it here.{" "}
           <Link href="/dashboard" className="jb-link">
@@ -143,7 +92,7 @@ export default function InterestedPage() {
         </div>
       )}
 
-      {pageItems.map((item) => (
+      {items.map((item) => (
         <article className={`jb-job${focusId === item.id ? " jb-job-focus" : ""}`} id={`job-${item.id}`} key={item.id}>
           <div className="jb-job-top">
             <JobLogo company={item.company} logoUrl={item.logoUrl} size={52} />
@@ -164,6 +113,7 @@ export default function InterestedPage() {
                 </span>
               </div>
               <PostedLines card={item} savedAt={item.savedAt} />
+              <JobDesc text={item.summary} />
               {daysSince(item.savedAt) >= 3 && <span className="jb-stale">Waiting {daysSince(item.savedAt)} days: apply soon</span>}
               {item.keywordsMissing.length > 0 && (
                 <div className="jb-gap">
@@ -228,14 +178,14 @@ export default function InterestedPage() {
             <button
               className="jb-btn jb-btn-outline jb-btn-danger"
               disabled={busyId === item.id}
-              onClick={() => setStatus(item.id, "removed")}
+              onClick={() => setStatus(item.id, "rejected")}
             >
-              Remove
+              Pass
             </button>
           </div>
         </article>
       ))}
-      {pager}
+      {list.pager}
 
       {answersFor && (
         <AnswersModal jobTitle={answersFor.title} company={answersFor.company} onClose={() => setAnswersFor(null)} />

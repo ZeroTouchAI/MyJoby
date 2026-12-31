@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "../../../lib/auth";
 import { db } from "../../../lib/db";
+import { foundJobs } from "../../../lib/found";
 
 const DAY = 86_400_000;
 const daysAgo = (d: Date) => Math.floor((Date.now() - d.getTime()) / DAY);
@@ -37,8 +38,12 @@ export async function GET() {
     items.push({ key: "setup-profile", text: "Finish your Profile: it goes at the top of every resume.", href: "/account", tone: "warn" });
   if (!p || !(p.workExperience as unknown[] | null)?.length)
     items.push({ key: "setup-resume", text: "Upload your resume to start getting matches.", href: "/profile", tone: "warn" });
-  if (user?.lastSyncNewCount && user.lastSyncAt && daysAgo(user.lastSyncAt) < 1)
-    items.push({ key: `new-${user.lastSyncAt.toISOString()}`, text: `${user.lastSyncNewCount} new jobs matched you in the last search.`, href: "/list", tone: "new" });
+  if (user?.lastSyncNewCount && user.lastSyncAt && daysAgo(user.lastSyncAt) < 1) {
+    // Never more than are still waiting in Found.
+    const n = Math.min(user.lastSyncNewCount, (await foundJobs(userId)).length);
+    if (n > 0)
+      items.push({ key: `new-${user.lastSyncAt.toISOString()}`, text: `${n} new job${n === 1 ? "" : "s"} from the last search ${n === 1 ? "is" : "are"} waiting in Found.`, href: "/list", tone: "new" });
+  }
 
   for (const a of apps) {
     const job = `${a.jobPosting.title} at ${a.jobPosting.company}`;

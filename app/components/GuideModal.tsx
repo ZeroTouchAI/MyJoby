@@ -56,11 +56,11 @@ export default function GuideModal({ needsKeys, onClose }: { needsKeys: boolean;
           </li>
           <li>
             <b>Sort the new jobs.</b> On the <Link href="/dashboard" onClick={onClose}>Dashboard</Link>, swipe right
-            for Interested and left to pass, or use <Link href="/list" onClick={onClose}>List view</Link> to go
+            for Interested and left to pass, or use <Link href="/list" onClick={onClose}>Found</Link> to go
             through them in a list.
           </li>
           <li>
-            <b>Check the bar at the top.</b> Found, Interested, Passed, Applied, Interview and Removed are counted there (click
+            <b>Check the bar at the top.</b> Interested, Passed, Applied, Interview and Found are counted there (click
             any of them), with a chart of new jobs per day and how many you applied to this week.
           </li>
         </ol>

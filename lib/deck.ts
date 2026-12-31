@@ -7,6 +7,9 @@ import type { ApplyMode } from "./sources/registry";
  * it can be unit tested (scripts/test-deck.ts) without a database.
  */
 
+/** Everything under Passed. "removed" and "no_reply" are old statuses that were merged into it. */
+export const PASSED = ["rejected", "removed", "no_reply"];
+
 export type SwipeDir = "right" | "left" | "up";
 
 /** Cards served per rolling 24 hours. Small on purpose: fresh beats endless. */

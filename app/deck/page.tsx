@@ -440,6 +440,7 @@ export default function DeckPage() {
     function onKey(e: KeyboardEvent) {
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
+      if (document.querySelector("dialog[open]")) return; // a pop-up is asking something: don't swipe behind it
       if (details) {
         if (e.key === "Escape") setDetails(null);
         return;

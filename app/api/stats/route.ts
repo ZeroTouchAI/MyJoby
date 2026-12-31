@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "../../../lib/auth";
 import { db } from "../../../lib/db";
+import { PASSED } from "../../../lib/deck";
+import { foundJobs } from "../../../lib/found";
 
 /** Counts for the Overview block, plus the jobs the user has applied for. */
 export async function GET() {
@@ -22,7 +24,7 @@ export async function GET() {
       .reduce((n: number, g: { _count: { _all: number } }) => n + g._count._all, 0);
 
   const appliedApps = await db.application.findMany({
-    where: { userId, status: { in: ["applied", "interview", "offer", "no_reply"] } },
+    where: { userId, status: { in: ["applied", "interview", "offer"] } },
     include: { jobPosting: { select: { title: true, company: true } } },
     orderBy: [{ appliedAt: "desc" }, { createdAt: "desc" }],
     take: 8,
@@ -64,13 +66,10 @@ export async function GET() {
     daily,
     appliedThisWeek,
     streak,
-    found: grouped
-      .filter((g: { status: string }) => g.status !== "cleared")
-      .reduce((n: number, g: { _count: { _all: number } }) => n + g._count._all, 0),
+    found: (await foundJobs(userId)).length,
     interested: count("queued", "drafted"),
-    passed: count("rejected"),
+    passed: count(...PASSED),
     applied: count("applied", "interview", "offer"),
-    removed: count("removed", "no_reply"),
     interview: count("interview", "offer"),
     offer: count("offer"),
     appliedJobs: appliedApps.map((a: (typeof appliedApps)[number]) => ({

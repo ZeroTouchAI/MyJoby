@@ -7,6 +7,24 @@ fails a pull request that doesn't bump it.
 Versioning: `MAJOR.MINOR.PATCH`. Patch for fixes and small tweaks, minor for new
 features or visible changes, major for breaking changes to data or behaviour.
 
+## [0.18.0] - 2026-12-31
+
+### Added
+- Found, Interested, Applied, Interview and Passed all have the same tools: search by job title or company, by city or region, or by any word in the posting, and a sort menu (match, posted date, date found, pay, title, company).
+- Every job in those lists shows a few lines of its description and its posted date.
+- "Clear all" in the bell menu clears every reminder at once.
+
+### Changed
+- Remove is gone. Every job has one way out: Pass. Jobs you removed before are now under Passed.
+- New order everywhere: Interested, Passed, Applied, Interview, Found. "List view" in the menu is now called Found, like its count.
+- The posted date and the pay are bold. When a posting has no posted date, the date MyJoby found it is bold instead.
+- Questions such as "Clear all?" open in MyJoby's own pop-up in the middle of the screen, not the browser's bar.
+
+### Fixed
+- Found counted every job ever found, so it could say 17 with nothing left to swipe. Found, the list and the swipe deck now use the same count.
+- "New jobs found" no longer counts re-posted copies of jobs you already handled.
+- Undo on the swipe page only undoes a swipe, not a job you passed later from Interested or Applied.
+
 ## [0.17.2] - 2026-12-30
 
 ### Fixed

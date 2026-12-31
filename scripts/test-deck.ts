@@ -10,6 +10,8 @@ import {
   toDeckCard,
 } from "../lib/deck";
 import { sourcesForCountry } from "../lib/sources/registry";
+import { isSortId, sortJobs } from "../lib/jobSort";
+import type { SortId } from "../lib/jobSort";
 
 let passed = 0;
 function test(name: string, fn: () => void) {
@@ -110,6 +112,24 @@ test("country filter only returns sources confirmed for that country", () => {
   const ca = sourcesForCountry("CA").map((s) => s.id).sort();
   assert.deepEqual(us, ["greenhouse", "lever", "usajobs"]);
   assert.deepEqual(ca, ["greenhouse", "lever"]);
+});
+
+test("sorting: unknown dates and pay go last both ways, hourly pay compares with yearly", () => {
+  const row = (title: string, posted: string | null, max: number | null, period: string | null, day: number) => ({
+    title, matchScore: day * 10, topPick: title === "c", recentAt: new Date(2026, 0, day),
+    jobPosting: { title, company: "z" + title, postedAt: posted ? new Date(posted) : null, fetchedAt: new Date(2026, 1, day), salaryMin: null, salaryMax: max, salaryPeriod: period },
+  });
+  const rows = [row("a", "2026-01-05", 90_000, "year", 1), row("b", null, null, null, 2), row("c", "2026-01-09", 50, "hour", 3)];
+  const order = (s: SortId) => sortJobs(rows, s).map((r) => r.title).join("");
+  assert.equal(order("posted_new"), "cab");
+  assert.equal(order("posted_old"), "acb");
+  assert.equal(order("pay_high"), "cab");
+  assert.equal(order("pay_low"), "acb");
+  assert.equal(order("best"), "cba");
+  assert.equal(order("found_old"), "abc");
+  assert.equal(order("recent"), "cba");
+  assert.equal(order("title"), "abc");
+  assert.equal(isSortId("nope"), false);
 });
 
 console.log(`\n${passed} checks passed`);
