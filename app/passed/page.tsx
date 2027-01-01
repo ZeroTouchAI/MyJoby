@@ -5,7 +5,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { refreshFrame } from "../components/AppFrame";
 import { JobLogo, LocationLine } from "../components/jobui";
-import { JobDesc, PostedLines } from "../components/JobInfo";
+import { JobDesc, JobInfoButton, PostedLines } from "../components/JobInfo";
 import { useJobList } from "../components/useJobList";
 
 export default function PassedPage() {
@@ -83,6 +83,7 @@ export default function PassedPage() {
               >
                 Move to Interested
               </button>
+              <JobInfoButton card={item} />
             </div>
           </div>
         ))}

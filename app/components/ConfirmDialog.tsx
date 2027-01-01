@@ -47,7 +47,7 @@ export default function ConfirmDialog({
   return (
     <dialog
       ref={ref}
-      className="modal-card jb-confirm"
+      className="modal-card jb-dialog jb-confirm"
       aria-label={title}
       onCancel={(e) => {
         e.preventDefault();

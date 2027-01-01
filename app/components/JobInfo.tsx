@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import { JobLogo, LocationLine, MatchRing } from "./jobui";
 import { BriefcaseI } from "./jbicons";
 
@@ -71,11 +72,50 @@ export function InfoButton({ onClick }: { onClick: () => void }) {
   );
 }
 
-/** The details sheet for one job, opened from the info button. */
-export function JobDetailsModal({ card, onClose }: { card: InfoCard; onClose: () => void }) {
+/** The "i" in the bottom-right corner of a listing, with the pop-up it opens. */
+export function JobInfoButton({ card }: { card: InfoCard }) {
+  const [open, setOpen] = useState(false);
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-card jb-details" onClick={(e) => e.stopPropagation()}>
+    <>
+      <InfoButton onClick={() => setOpen(true)} />
+      {open && <JobDetailsModal card={card} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+/** The details pop-up for one job, with the full description. */
+export function JobDetailsModal({ card, onClose }: { card: InfoCard; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [full, setFull] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    if (!ref.current?.open) ref.current?.showModal();
+  }, []);
+
+  useEffect(() => {
+    let live = true;
+    fetch(`/api/jobs/${card.id}`)
+      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((d) => live && setFull(d.description))
+      .catch(() => live && setFailed(true));
+    return () => {
+      live = false;
+    };
+  }, [card.id]);
+
+  return (
+    <dialog
+      ref={ref}
+      className="modal-card jb-dialog jb-details"
+      aria-label={`${card.title} at ${card.company}`}
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      onClick={(e) => e.target === ref.current && onClose()}
+    >
+      <div>
         <div className="modal-header">
           <h2>About this job</h2>
           <button className="modal-close-btn" onClick={onClose} aria-label="Close">
@@ -101,7 +141,8 @@ export function JobDetailsModal({ card, onClose }: { card: InfoCard; onClose: ()
           <PostedLines card={card} />
         </div>
 
-        <p className="jb-details-summary">{card.details || card.summary}</p>
+        <p className="jb-details-summary">{full || card.details || card.summary}</p>
+        {failed && <div className="jb-muted">Couldn&apos;t load the full description. Open the posting to read the rest.</div>}
 
         {card.keywordsMatched.length > 0 && (
           <div className="jb-details-skills">
@@ -123,6 +164,6 @@ export function JobDetailsModal({ card, onClose }: { card: InfoCard; onClose: ()
           </a>
         )}
       </div>
-    </div>
+    </dialog>
   );
 }

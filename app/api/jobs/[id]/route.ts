@@ -1,9 +1,26 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "../../../../lib/auth";
+import { cleanText } from "../../../../lib/cleanText";
 import { db } from "../../../../lib/db";
 
 const VALID_STATUSES = ["suggested", "queued", "drafted", "applied", "interview", "offer", "rejected"];
+
+/** The whole job description, for the details pop-up. Lists only carry the start of it. */
+export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const session = await getServerSession(authOptions);
+  if (!session?.user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  const application = await db.application.findFirst({
+    where: { id: (await params).id, userId: (session.user as { id: string }).id },
+    select: { jobPosting: { select: { rawText: true } } },
+  });
+  if (!application) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+  return NextResponse.json({ description: cleanText(application.jobPosting.rawText) });
+}
 
 /**
  * Updates an application's status (e.g. after the user actually submits

@@ -7,6 +7,14 @@ fails a pull request that doesn't bump it.
 Versioning: `MAJOR.MINOR.PATCH`. Patch for fixes and small tweaks, minor for new
 features or visible changes, major for breaking changes to data or behaviour.
 
+## [0.19.0] - 2027-01-01
+
+### Added
+- Every listing in Interested, Passed, Applied, Interview and Found has the "i" button in its bottom-right corner. It opens a pop-up with the job's details and full description.
+
+### Fixed
+- The details pop-up, on the swipe page too, showed only the first 2,000 characters of the description as one block. It now shows all of it, with its paragraphs.
+
 ## [0.18.0] - 2026-12-31
 
 ### Added

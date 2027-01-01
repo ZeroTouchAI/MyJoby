@@ -8,7 +8,7 @@ import { JobLogo, LocationLine } from "../components/jobui";
 import { Dots, openApplication, useMaterials } from "../components/materials";
 import AnswersModal from "../components/AnswersModal";
 import { BriefcaseI } from "../components/jbicons";
-import { JobDesc, PostedLines } from "../components/JobInfo";
+import { JobDesc, JobInfoButton, PostedLines } from "../components/JobInfo";
 import { courseLink } from "../../lib/affiliates";
 import { useJobList } from "../components/useJobList";
 import type { JobItem } from "../components/useJobList";
@@ -182,6 +182,7 @@ export default function InterestedPage() {
             >
               Pass
             </button>
+            <JobInfoButton card={item} />
           </div>
         </article>
       ))}
