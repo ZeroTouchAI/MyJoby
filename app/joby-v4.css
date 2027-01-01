@@ -12,21 +12,24 @@
 
 .jb-row > .jb-ringcol { grid-area: ring; display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .jb-info-btn {
-  width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--jb-line);
+  width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid var(--jb-purple-2);
   background: var(--jb-surface); color: var(--jb-purple); cursor: pointer;
-  font: italic 700 15px Georgia, serif; line-height: 1;
+  font: italic 700 18px Georgia, serif; line-height: 1;
 }
 .jb-info-btn:hover { border-color: var(--jb-purple-2); background: var(--jb-soft); }
 .jb-row-skills { flex-basis: 100%; font-size: 12.5px; color: var(--jb-match-ink); font-weight: 600; }
 .jb-row-title .jb-new { margin-left: 8px; vertical-align: middle; }
 
-.jb-details { max-width: 480px; }
+.jb-details { max-width: 680px; }
+/* The title and close button stay in view while a long description scrolls. */
+.jb-details .modal-header { position: sticky; top: -28px; z-index: 1; margin: -28px -28px 14px; padding: 20px 28px 12px; background: var(--jb-surface); }
+.jb-row-actions > .jb-info-btn, .jb-job-actions > .jb-info-btn { margin-left: auto; align-self: flex-end; flex-shrink: 0; }
 .jb-details-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
 .jb-details-title { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .jb-details-title b { font-size: 17px; line-height: 1.2; }
 .jb-details-title span { color: var(--jb-muted); font-size: 13.5px; }
 .jb-details-lines { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
-.jb-details-summary { font-size: 14px; line-height: 1.55; color: var(--jb-ink-2); margin: 0 0 10px; }
+.jb-details-summary { white-space: pre-line; overflow-wrap: anywhere; font-size: 14.5px; line-height: 1.6; color: var(--jb-ink-2); margin: 0 0 10px; }
 .jb-details-skills { font-size: 13.5px; color: var(--jb-match-ink); }
 .jb-details-miss { font-size: 12.5px; color: #b45309; margin-top: 6px; }
 .jb[data-theme="dark"] .jb-details-miss { color: #fcd34d; }
@@ -79,8 +82,9 @@
   .jb-select option:hover, .jb-select option:focus-visible { background: var(--jb-track); outline: 0; }
   .jb-select option:checked { color: var(--jb-purple); font-weight: 800; }
 }
-.jb-confirm { margin: auto; border: 0; max-width: 440px; width: calc(100% - 32px); color: var(--jb-ink); box-shadow: 0 24px 60px rgba(11, 10, 40, 0.35); }
-.jb-confirm::backdrop { background: rgba(11, 20, 16, 0.5); }
+.jb-dialog { margin: auto; border: 0; width: calc(100% - 32px); color: var(--jb-ink); box-shadow: 0 24px 60px rgba(11, 10, 40, 0.35); }
+.jb-confirm { max-width: 440px; }
+.jb-dialog::backdrop { background: rgba(11, 20, 16, 0.5); }
 .jb-confirm h2 { margin: 0 0 8px; font-size: 20px; font-weight: 800; }
 .jb-confirm p { margin: 0 0 18px; font-size: 14.5px; line-height: 1.5; color: var(--jb-muted); }
 .jb-confirm .jb-field { margin-bottom: 18px; }

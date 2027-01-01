@@ -29,6 +29,7 @@ export function cleanText(html: string): string {
     .replace(/[ \t\u00a0]+/g, " ")
     .replace(/ *\n */g, "\n")
     .replace(/\n{3,}/g, "\n\n")
+    .replace(/\n\n- /g, "\n- ") // no blank line between bullets
     .trim();
 }
 

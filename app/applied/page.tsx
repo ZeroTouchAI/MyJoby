@@ -8,7 +8,7 @@ import { refreshFrame } from "../components/AppFrame";
 import { JobLogo, LocationLine } from "../components/jobui";
 import { BriefcaseI } from "../components/jbicons";
 import { Dots } from "../components/materials";
-import { JobDesc, PostedLines } from "../components/JobInfo";
+import { JobDesc, JobInfoButton, PostedLines } from "../components/JobInfo";
 import { useJobList } from "../components/useJobList";
 import type { JobItem as Item } from "../components/useJobList";
 
@@ -218,6 +218,7 @@ function AppliedPageInner() {
                 View post
               </a>
             )}
+            <JobInfoButton card={item} />
           </div>
         </article>
       ))}

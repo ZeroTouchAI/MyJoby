@@ -1,6 +1,6 @@
 {
   "name": "myjoby",
-  "version": "0.18.0",
+  "version": "0.19.0",
   "private": true,
   "description": "A free, open-source job-search co-pilot: grounded resume tailoring, ToS-compliant job sourcing, and application tracking.",
   "license": "MIT",

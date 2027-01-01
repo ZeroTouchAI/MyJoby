@@ -4,7 +4,7 @@ import ClearAllButton from "../components/ClearAllButton";
 import { useState } from "react";
 import { refreshFrame } from "../components/AppFrame";
 import { JobLogo, LocationLine, MatchRing } from "../components/jobui";
-import { InfoButton, JobDesc, JobDetailsModal, PostedLines } from "../components/JobInfo";
+import { JobDesc, JobInfoButton, PostedLines } from "../components/JobInfo";
 import type { InfoCard } from "../components/JobInfo";
 import { useJobList } from "../components/useJobList";
 
@@ -17,7 +17,6 @@ export default function ListPage() {
   const list = useJobList("found", 5);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [details, setDetails] = useState<InfoCard | null>(null);
 
   async function swipe(card: InfoCard, dir: "right" | "left") {
     setBusyId(card.id);
@@ -93,7 +92,6 @@ export default function ListPage() {
             </div>
             <div className="jb-ringcol">
               <MatchRing score={c.matchScore} size={50} />
-              <InfoButton onClick={() => setDetails(c)} />
             </div>
             <div className="jb-row-actions">
               <button
@@ -110,6 +108,7 @@ export default function ListPage() {
               >
                 Pass
               </button>
+              <JobInfoButton card={c} />
             </div>
           </div>
         ))}
@@ -117,7 +116,6 @@ export default function ListPage() {
 
       {list.pager}
 
-      {details && <JobDetailsModal card={details} onClose={() => setDetails(null)} />}
     </div>
   );
 }
